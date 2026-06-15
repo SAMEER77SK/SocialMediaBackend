@@ -1,0 +1,58 @@
+package com.example.social.media.factories.groupPost;
+
+import com.example.social.media.authentication.JwtUtil;
+import com.example.social.media.mapper.GroupPostMapper;
+import com.example.social.media.model.Group;
+import com.example.social.media.model.GroupPost;
+import com.example.social.media.repository.GroupMemberRepository;
+import com.example.social.media.repository.GroupPostRepository;
+import com.example.social.media.request.GroupPostRequest;
+import com.example.social.media.response.GroupPostResponse;
+import com.example.social.media.util.RequestType;
+import com.example.social.media.util.Status;
+import com.example.social.media.validations.Validations;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class FetchGroupPosts implements GroupPostOperation {
+
+    private final Validations validations;
+    private final GroupPostMapper groupPostMapper;
+    private final GroupPostRepository groupPostRepository;
+
+
+    @Override
+    public RequestType getRequestType() {
+        return RequestType.FETCH_GROUP_POST;
+    }
+
+    @Override
+    public GroupPostResponse perform(GroupPostRequest request) {
+
+        validations.getGroupById(request.getGroupId());
+
+        List<GroupPost> groupPosts =
+                groupPostRepository.findByGroupIdAndStatusOrderByCreatedAtDesc(
+                        request.getGroupId(),
+                        Status.ACCEPTED
+                );
+
+        List<GroupPostResponse> responses = groupPosts.stream()
+                .map(groupPostMapper::toGroupPostResponse)
+                .toList();
+
+        return GroupPostResponse.builder()
+                .groupId(request.getGroupId())
+                .posts(responses)
+                .message("Group posts fetched successfully")
+                .build();
+    }
+
+
+}
